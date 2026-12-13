@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Intelligent Simulation for Selecting Production Tubing Diameter</title>
+<meta name="claude:search" content="Interactive oil well simulator. Pick one of five wells in a connected network, adjust tubing diameter, reservoir pressure, water cut and gas-oil ratio with sliders, then calculate oil rate, the optimal tubing diameter and the difference. Dark energy-themed dashboard with a live curve chart; resembles a nodal analysis tool.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#0e1a2b;--mut:#5b6b82;--line:#d9e0ea;--acc:#0a7cff;--acc2:#00a98f;--warn:#e0652b;--glow:rgba(10,124,255,.18);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#070d18;--card:#0f1a2e;--ink:#e8eef9;--mut:#8ea0bd;--line:#1f3050;--acc:#3da0ff;--acc2:#2fe0c0;--warn:#ff8a4c;--glow:rgba(61,160,255,.25)}}
+:root[data-theme="dark"]{--bg:#070d18;--card:#0f1a2e;--ink:#e8eef9;--mut:#8ea0bd;--line:#1f3050;--acc:#3da0ff;--acc2:#2fe0c0;--warn:#ff8a4c;--glow:rgba(61,160,255,.25)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;
+background-image:radial-gradient(900px 400px at 50% -100px,var(--glow),transparent)}
+.wrap{max-width:560px;margin:0 auto;padding:22px 18px 40px}
+h1{font-size:1.35rem;line-height:1.25;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mut);font-size:.9rem;margin:0 0 18px}
+.badge{display:inline-block;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--acc2);border:1px solid var(--acc2);border-radius:99px;padding:3px 10px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+svg{display:block;width:100%;height:auto}
+.node{cursor:pointer}.node .ring{transition:.25s}.node:hover .ring,.node:focus .ring{stroke:var(--acc2);filter:drop-shadow(0 0 8px var(--acc2))}
+.flow{stroke:var(--acc);stroke-width:2;stroke-dasharray:6 7;animation:dash 1.4s linear infinite;opacity:.7}
+@keyframes dash{to{stroke-dashoffset:-26}}
+.hint{text-align:center;color:var(--mut);font-size:.85rem;margin-top:6px}
+.back{background:none;border:0;color:var(--acc);font-size:.95rem;padding:6px 0;cursor:pointer}
+.field{margin:14px 0}.fh{display:flex;justify-content:space-between;align-items:baseline;font-size:.9rem}
+.fh b{font-variant-numeric:tabular-nums;color:var(--acc2);font-size:1rem}
+.rng{display:flex;justify-content:space-between;color:var(--mut);font-size:.72rem;margin-top:2px}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:4px 0 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:5px 10px;font-size:.78rem;cursor:pointer}
+.chip.on{border-color:var(--acc);color:var(--acc)}
+.btn{width:100%;border:0;border-radius:14px;padding:15px;font-size:1.05rem;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));cursor:pointer;box-shadow:0 6px 24px var(--glow);margin-top:6px}
+.btn:active{transform:scale(.98)}
+#res{transition:opacity .3s}#res.stale{opacity:.35}
+.big{font-size:2.1rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.u{font-size:.8rem;color:var(--mut);font-weight:500}
+.lbl{font-size:.74rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mut)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.good{color:var(--acc2)}.bad{color:var(--warn)}
+.note{color:var(--mut);font-size:.75rem;margin-top:10px;line-height:1.45}
+[hidden]{display:none!important}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:700}
+</style>
+</head>
+<body><div class="wrap">
+<div class="badge">Automation &amp; AI · Oil &amp; Energy</div>
+<h1>Intelligent Simulation for Selecting Production Tubing Diameter</h1>
+<p class="sub">Natural-flow oil production · five-well network</p>
+
+<section id="home">
+ <div class="card">
+  <svg viewBox="0 0 360 330" id="net" aria-label="Well network"></svg>
+  <div class="hint">Tap a well to start the simulation</div>
+ </div>
+</section>
+
+<section id="detail" hidden>
+ <button class="back" id="back">← Back to network</button>
+ <div class="card">
+  <div class="lbl">Selected well</div>
+  <div style="font-size:1.4rem;font-weight:800" id="wname"></div>
+  <div id="sliders"></div>
+  <button class="btn" id="calc">Calculate</button>
+ </div>
+ <div id="res" class="stale" hidden>
+  <div class="card">
+   <div class="lbl">1 · Oil rate at selected diameter</div>
+   <div class="big"><span id="r1">0</span> <span class="u">STB/day</span></div>
+   <div class="u" id="r1d"></div>
+  </div>
+  <div class="card">
+   <div class="lbl">2 · Optimal tubing diameter</div>
+   <div class="big"><span id="r2">0</span> <span class="u">in</span></div>
+   <div class="u">Max oil rate <b id="r2r">0</b> STB/day</div>
+  </div>
+  <div class="card">
+   <div class="lbl">3 · Difference (optimal − selected)</div>
+   <div class="big" id="r3">0</div>
+   <div class="u" id="r3p"></div>
+   <svg viewBox="0 0 340 190" id="chart" style="margin-top:12px"></svg>
+   <div class="note">Oil rate is interpolated between Prosper nodal-analysis sensitivity runs (5 × 5 × 5 × 5 grid per well).</div>
+  </div>
+ </div>
+</section>
+</div>
+<script>
+const DATA={"Well 01":{"axes":[[2.44,3.55,4.89,6.37,7.0],[2886.06,3067.36,3248.65,3429.95,3611.25],[1.0,5.75,10.5,15.25,20.0],[400.0,425.0,450.0,475.0,500.0]],"unit":"psig","data":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,637,912,1252,1691,2027,77,283,540,876,1347,-1,-1,-1,-1,321,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,2245,2358,2466,2570,2672,1987,2100,2209,2314,2412,1634,1851,1960,2065,2164,1064,1391,1720,1824,1925,501,750,1087,1583,1694,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,2178,2608,3018,-1,-1,-1,2041,2446,-1,-1,-1,-1,1871,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,3056,3498,3916,4264,4589,2471,2902,3321,3720,4042,1888,2314,2723,3119,3497,-1,1730,2133,2519,2890,-1,-1,-1,1921,2287,4736,5089,5424,5739,6008,4161,4505,4836,5147,5439,3598,3934,4257,4564,4854,2990,3376,3690,3993,4276,2381,2761,3134,3430,3707,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,2928,3863,4573,-1,-1,-1,2741,3629,-1,-1,-1,-1,2494,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,4215,4954,5674,6327,6938,3192,4019,4718,5395,6004,2111,2979,3781,4436,5070,-1,1890,2705,3499,4107,-1,-1,1617,2381,3166,6717,7371,7984,8542,9073,5781,6405,7016,7585,8102,4831,5474,6056,6624,7154,3893,4524,5131,5671,6195,2951,3588,4176,4749,5252,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,4025,5079,-1,-1,-1,-1,3780,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,4270,5254,6240,7159,8044,-1,4067,5000,5940,6799,-1,-1,3808,4687,5573,-1,-1,-1,3468,4306,-1,-1,-1,-1,-1,7305,8202,9058,9894,10672,6144,6987,7830,8631,9406,5017,5818,6611,7397,8141,3933,4684,5440,6175,6903,2319,3580,4298,5002,5679,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,4865,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,3946,5068,6205,7197,8164,-1,3751,4824,5900,6822,-1,-1,-1,4503,5512,-1,-1,-1,-1,4056,-1,-1,-1,-1,-1,7313,8245,9167,10082,10950,6125,6991,7869,8731,9583,4917,5794,6610,7431,8228,3696,4570,5398,6168,6926,1698,3267,4130,4960,5662],"base":{"whp":"475.72","wc":"2.558","gor":"615.00"}},"Well 03":{"axes":[[2.44,3.55,4.89,6.37,7.0],[2886.06,3067.36,3248.65,3429.95,3611.25],[18.0,18.5,19.0,19.5,20.0],[400.0,425.0,450.0,475.0,500.0]],"unit":"psig","data":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,1185,1326,1458,1580,-1,1161,1301,1433,1555,-1,1136,1276,1408,1530,-1,1112,1252,1384,1504,-1,1088,1226,1359,1479,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,1064,1435,1795,2120,-1,-1,1382,1740,2067,-1,-1,1328,1686,2014,-1,-1,1275,1631,1961,-1,-1,1222,1577,1907,2016,2351,2666,2967,3240,1961,2299,2614,2913,3190,1906,2247,2561,2859,3141,1851,2196,2509,2806,3092,1794,2145,2457,2752,3043,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,1086,2377,2878,-1,-1,-1,2295,2800,-1,-1,-1,2219,2719,-1,-1,-1,2144,2646,-1,-1,-1,2068,2568,2424,2956,3448,3915,4360,2350,2879,3372,3842,4284,2276,2802,3297,3765,4207,2202,2726,3222,3688,4131,2128,2645,3148,3611,4055,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,2783,-1,-1,-1,-1,2580,-1,-1,-1,-1,2380,-1,-1,-1,-1,2192,-1,-1,-1,-1,-1,-1,2728,3526,4149,4720,-1,2588,3431,4044,4621,-1,2450,3327,3943,4523,-1,2316,3236,3845,4426,-1,2184,3146,3747,4329,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,3282,4043,4681,-1,-1,3177,3924,4572,-1,-1,3061,3808,4468,-1,-1,2669,3692,4367,-1,-1,2456,3579,4267],"base":{"whp":"369.85","wc":"0.194","gor":"557.00"}},"Well 05":{"axes":[[2.44,3.55,4.89,6.37,7.0],[2886.06,3067.36,3248.65,3429.95,3611.25],[18.0,18.5,19.0,19.5,20.0],[400.0,425.0,450.0,475.0,500.0]],"unit":"psig","data":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,354,824,1719,1858,1958,262,708,1562,1835,1935,169,589,1400,1812,1912,74,467,1232,1789,1888,-1,343,1060,1767,1866,2062,2168,2273,2366,2454,2037,2143,2243,2341,2428,2012,2118,2218,2315,2402,1988,2093,2192,2289,2376,1963,2068,2167,2264,2351,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,1775,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,2063,2474,2879,3258,-1,2002,2412,2817,3195,-1,1941,2350,2754,3133,-1,1880,2289,2692,3071,-1,1819,2228,2627,3008,3192,3578,3884,4169,4441,3128,3521,3828,4112,4375,3063,3465,3772,4054,4318,3000,3408,3716,3997,4260,2936,3342,3658,3939,4202,4485,4782,5064,5304,5513,4424,4720,5002,5245,5444,4358,4658,4939,5186,5385,4298,4596,4876,5128,5326,4238,4534,4806,5068,5267,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,2210,2994,-1,-1,-1,2088,2889,-1,-1,-1,1982,2784,-1,-1,-1,1876,2678,-1,-1,-1,1770,2570,2205,3066,3808,4466,5100,2098,2955,3714,4368,5002,1993,2846,3621,4270,4904,1888,2736,3528,4173,4808,1784,2628,3435,4076,4709,4544,5217,5796,6358,6895,4444,5117,5701,6259,6796,4348,5016,5607,6161,6697,4252,4916,5515,6064,6598,4157,4817,5422,5967,6500,6484,7057,7565,8042,8504,6383,6959,7466,7943,8400,6284,6861,7367,7842,8297,6187,6760,7268,7741,8194,6089,6658,7171,7640,8092,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,3573,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,2450,4282,5256,6096,-1,1891,4151,5128,5967,-1,-1,4008,4990,5825,-1,-1,3876,4853,5696,-1,-1,3745,4711,5568,4983,5863,6723,7514,8284,4852,5738,6594,7384,8151,4722,5614,6466,7256,8017,4593,5490,6338,7124,7883,4465,5368,6197,6998,7750,7312,8110,8886,9620,10311,7187,7979,8756,9484,10175,7063,7848,8627,9348,10035,6938,7718,8496,9202,9894,6814,7589,8360,9067,9755,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,4111,5309,6214,-1,-1,3958,5176,6069,-1,-1,3807,5009,5926,-1,-1,3658,4798,5784,-1,-1,3512,4633,5643,4921,5882,6823,7700,8530,4764,5748,6680,7551,8385,4621,5610,6537,7412,8239,4479,5478,6396,7273,8093,4339,5348,6256,7135,7947,7379,8251,9102,9909,10659,7247,8110,8956,9754,10511,7116,7964,8812,9606,10363,6986,7822,8668,9458,10215,6857,7683,8526,9310,10063],"base":{"whp":"319.23","wc":"18.710","gor":"461.00"}},"Well 07":{"axes":[[2.44,3.55,4.89,6.37,7.0],[200.0,212.5,225.0,237.5,250.0],[18.0,18.5,19.0,19.5,20.0],[400.0,425.0,450.0,475.0,500.0]],"unit":"bara","data":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,194,-1,-1,-1,-1,136,-1,-1,-1,-1,78,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,340,760,1198,1468,-1,290,706,1139,1438,-1,240,651,1080,1408,-1,190,596,1021,1378,-1,140,542,962,1348,1312,1522,1706,1882,2047,1259,1492,1675,1850,2014,1207,1462,1644,1818,1982,1156,1433,1614,1786,1950,1104,1403,1583,1755,1917,1966,2144,2315,2476,2626,1934,2111,2281,2441,2591,1902,2078,2248,2407,2556,1871,2046,2214,2373,2521,1840,2013,2181,2339,2486,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,367,-1,-1,-1,-1,246,-1,-1,-1,-1,126,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,602,1396,1920,2447,-1,508,1321,1848,2370,-1,415,1215,1777,2293,-1,323,1110,1706,2217,-1,231,1005,1635,2142,1991,2498,2940,3335,3720,1925,2426,2877,3270,3652,1860,2356,2815,3205,3584,1796,2286,2753,3140,3516,1732,2217,2692,3075,3449,3405,3800,4162,4485,4794,3342,3734,4100,4420,4727,3280,3668,4037,4356,4661,3218,3602,3975,4292,4595,3156,3537,3913,4228,4529,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,353,-1,-1,-1,-1,234,-1,-1,-1,-1,116,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,599,1401,2098,2800,-1,504,1308,2004,2712,-1,411,1202,1910,2620,-1,318,1098,1816,2518,-1,227,994,1724,2417,2181,2820,3414,4018,4567,2099,2739,3326,3926,4475,2017,2659,3240,3833,4384,1936,2572,3154,3741,4293,1856,2484,3069,3649,4203,4041,4576,5120,5644,6148,3959,4490,5028,5552,6051,3874,4405,4938,5460,5955,3790,4320,4848,5368,5859,3706,4236,4758,5277,5764,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,313,-1,-1,-1,-1,207,-1,-1,-1,-1,102,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,552,1292,2008,2747,-1,465,1194,1911,2650,-1,378,1098,1815,2543,-1,293,1002,1719,2438,-1,208,907,1625,2334,2124,2784,3427,4085,4714,2040,2698,3334,3990,4612,1956,2610,3241,3890,4510,1874,2519,3149,3790,4409,1792,2429,3058,3692,4309,4112,4708,5322,5919,6520,4024,4614,5221,5815,6410,3937,4521,5121,5712,6300,3847,4428,5022,5610,6192,3758,4336,4924,5508,6084,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,300,-1,-1,-1,-1,198,-1,-1,-1,-1,97,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,536,1250,1960,2697,-1,452,1156,1864,2594,-1,368,1062,1768,2488,-1,284,970,1674,2384,-1,202,877,1580,2281,2088,2746,3392,4058,4698,2005,2659,3298,3960,4594,1922,2568,3205,3859,4491,1840,2478,3112,3758,4389,1759,2388,3021,3659,4288,4092,4695,5319,5930,6547,4004,4601,5217,5825,6435,3914,4506,5116,5720,6323,3824,4413,5016,5616,6213,3735,4320,4917,5512,6103],"base":{"whp":"31.16","wc":"0.066","gor":"461.00"}},"Well 09":{"axes":[[2.44,3.55,4.89,6.37,7.0],[200.0,212.5,225.0,237.5,250.0],[18.0,18.5,19.0,19.5,20.0],[400.0,425.0,450.0,475.0,500.0]],"unit":"bara","data":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,1482,1606,1726,1836,-1,1460,1589,1703,1812,-1,1438,1567,1680,1789,-1,1416,1544,1658,1766,-1,1394,1520,1635,1743,1918,2038,2154,2258,2352,1893,2014,2132,2232,2326,1868,1989,2106,2207,2301,1843,1964,2081,2182,2275,1822,1939,2049,2156,2250,2490,2595,2702,2774,2836,2463,2567,2674,2749,2810,2435,2539,2646,2723,2784,2407,2512,2618,2698,2759,2381,2484,2578,2672,2733,-1,-1,-1,-1,1707,-1,-1,-1,-1,1653,-1,-1,-1,-1,1599,-1,-1,-1,-1,1542,-1,-1,-1,-1,1486,1446,1885,2311,2716,3011,1390,1828,2253,2658,2963,-1,1782,2197,2600,2914,-1,1726,2139,2543,2865,-1,1670,2082,2487,2816,2882,3215,3524,3817,4084,2831,3163,3472,3763,4032,2781,3111,3419,3709,3978,2731,3060,3366,3655,3924,2679,3008,3314,3602,3870,4060,4320,4568,4792,5007,4003,4268,4514,4738,4952,3947,4215,4460,4684,4897,3891,4162,4406,4629,4842,3835,4109,4352,4574,4786,5068,5301,5522,5705,5880,5010,5243,5465,5648,5823,4953,5184,5408,5591,5765,4895,5126,5351,5534,5708,4838,5068,5294,5476,5650,-1,-1,1388,2268,2992,-1,-1,-1,2167,2912,-1,-1,-1,2068,2829,-1,-1,-1,1936,2746,-1,-1,-1,1833,2664,2065,2912,3552,4159,4692,1954,2832,3470,4081,4611,1850,2751,3388,4001,4526,1744,2671,3305,3916,4446,1639,2563,3221,3832,4366,4096,4667,5218,5720,6178,4014,4585,5135,5639,6096,3930,4504,5052,5558,6009,3846,4422,4970,5477,5921,3760,4341,4886,5397,5839,5717,6227,6701,7135,7537,5635,6142,6614,7051,7443,5553,6056,6527,6964,7355,5472,5971,6440,6878,7262,5391,5886,6355,6792,7174,7205,7660,8078,8465,8820,7117,7570,7986,8374,8721,7029,7480,7893,8282,8627,6942,7390,7800,8190,8533,6854,7300,7708,8098,8440,-1,-1,-1,-1,3580,-1,-1,-1,-1,3451,-1,-1,-1,-1,3323,-1,-1,-1,-1,3197,-1,-1,-1,-1,3073,-1,3188,4180,4936,5653,-1,3068,4075,4827,5540,-1,2949,3953,4709,5431,-1,2831,3821,4600,5324,-1,2714,3692,4487,5210,4573,5381,6100,6778,7409,4469,5270,5992,6666,7294,4366,5160,5880,6554,7181,4263,5051,5769,6442,7068,4161,4942,5655,6331,6956,6479,7193,7868,8476,9059,6373,7083,7755,8356,8940,6266,6974,7639,8240,8820,6157,6865,7523,8126,8701,6050,6756,7402,8012,8582,8243,8901,9527,10102,10634,8132,8784,9411,9965,10509,8021,8667,9292,9843,10385,7908,8551,9169,9721,10260,7793,8435,9047,9601,10135,-1,-1,-1,-1,3382,-1,-1,-1,-1,3200,-1,-1,-1,-1,3017,-1,-1,-1,-1,2836,-1,-1,-1,-1,2657,-1,-1,4182,5001,5765,-1,-1,4073,4884,5651,-1,-1,3902,4765,5514,-1,-1,3701,4647,5400,-1,-1,3452,4522,5287,4565,5434,6190,6923,7599,4453,5297,6065,6809,7480,4342,5180,5951,6693,7360,4232,5065,5837,6574,7239,4123,4950,5724,6454,7122,6562,7317,8034,8701,9328,6448,7200,7910,8573,9201,6333,7082,7787,8451,9076,6217,6966,7666,8327,8950,6103,6850,7545,8204,8825,8393,9098,9764,10400,10978,8274,8974,9637,10256,10847,8155,8850,9510,10127,10716,8036,8726,9384,9996,10584,7916,8602,9259,9865,10453],"base":{"whp":"18.78","wc":"1.042","gor":"582.00"}}};
+const $=id=>document.getElementById(id);
+const ids=Object.keys(DATA); // Well 01.. 
+let cur=null, S={};
+const fmt=(x,d=0)=>x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+
+/* ---- network ---- */
+const pos=[[180,50],[310,135],[262,268],[98,268],[50,135]], C=[180,170];
+function drawNet(){
+ let s='';
+ pos.forEach(p=>s+=`<line class="flow" x1="${C[0]}" y1="${C[1]}" x2="${p[0]}" y2="${p[1]}"/>`);
+ for(let i=0;i<5;i++){const a=pos[i],b=pos[(i+1)%5];s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--line)" stroke-width="1.5"/>`}
+ s+=`<circle cx="${C[0]}" cy="${C[1]}" r="26" fill="var(--card)" stroke="var(--acc)" stroke-width="2"/><text x="${C[0]}" y="${C[1]-2}" text-anchor="middle" font-size="9" fill="var(--mut)">GATHERING</text><text x="${C[0]}" y="${C[1]+10}" text-anchor="middle" font-size="9" fill="var(--mut)">MANIFOLD</text>`;
+ ids.forEach((id,i)=>{const [x,y]=pos[i];
+  s+=`<g class="node" tabindex="0" role="button" data-i="${i}"><circle class="ring" cx="${x}" cy="${y}" r="34" fill="var(--card)" stroke="var(--acc)" stroke-width="2.5"/>
+  <path d="M${x} ${y-16} q10 14 0 22 q-10 -8 0 -22z" fill="var(--acc2)"/>
+  <text x="${x}" y="${y+22}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)">${id}</text></g>`});
+ $('net').innerHTML=s;
+ document.querySelectorAll('.node').forEach(n=>{const go=()=>{location.hash='well-'+id2(+n.dataset.i)};n.onclick=go;n.onkeydown=e=>{if(e.key==='Enter')go()}});
+}
+const id2=i=>ids[i].split(' ')[1];
+
+/* ---- model ---- */
+function seg(ax,v){let i=0;while(i<3&&v>ax[i+1])i++;const t=Math.min(1,Math.max(0,(v-ax[i])/(ax[i+1]-ax[i])));return[i,t]}
+function nodeRates(w,P,WC,G){ // oil rate at each of 5 diameters
+ const [pi,pt]=seg(w.axes[1],P),[wi,wt]=seg(w.axes[2],WC),[gi,gt]=seg(w.axes[3],G);const out=[];
+ for(let d=0;d<5;d++){let sum=0,valid=0;
+  for(let a=0;a<2;a++)for(let b=0;b<2;b++)for(let c=0;c<2;c++){
+   const wt3=(a?pt:1-pt)*(b?wt:1-wt)*(c?gt:1-gt);if(!wt3)continue;
+   const v=w.data[(((d*5+pi+a)*5+wi+b)*5+gi+c)];
+   if(v>=0){sum+=wt3*v;valid+=wt3}}
+  out.push(valid<0.5?0:sum/valid)}
+ return out}
+function spline(x,y){ // natural cubic spline
+ const n=x.length,h=[],al=[0],l=[1],mu=[0],z=[0],c=Array(n).fill(0),b=[],d=[];
+ for(let i=0;i<n-1;i++)h[i]=x[i+1]-x[i];
+ for(let i=1;i<n-1;i++)al[i]=3/h[i]*(y[i+1]-y[i])-3/h[i-1]*(y[i]-y[i-1]);
+ for(let i=1;i<n-1;i++){l[i]=2*(x[i+1]-x[i-1])-h[i-1]*mu[i-1];mu[i]=h[i]/l[i];z[i]=(al[i]-h[i-1]*z[i-1])/l[i]}
+ for(let j=n-2;j>=0;j--){c[j]=z[j]-mu[j]*c[j+1];b[j]=(y[j+1]-y[j])/h[j]-h[j]*(c[j+1]+2*c[j])/3;d[j]=(c[j+1]-c[j])/(3*h[j])}
+ return t=>{let i=0;while(i<n-2&&t>x[i+1])i++;const u=t-x[i];return Math.max(0,y[i]+b[i]*u+c[i]*u*u+d[i]*u*u*u)}}
+function simulate(w,s){
+ const r=nodeRates(w,s.P,s.WC,s.G),f=spline(w.axes[0],r);
+ let best=0,bd=w.axes[0][0];const curve=[];
+ for(let D=2.44;D<=7.0001;D+=0.02){const v=f(D);curve.push([D,v]);if(v>best){best=v;bd=D}}
+ return{sel:f(s.D),best,bd,curve,flow:best>1}}
+
+/* ---- detail ---- */
+const FIELDS=[['D','Tubing diameter','in',0,.01,2],['P','Reservoir pressure','',1,1,0],['WC','Water cut','%',2,.1,1],['G','Gas-oil ratio','scf/STB',3,5,0]];
+function openWell(i){cur=ids[i];const w=DATA[cur];$('wname').textContent=cur;S={};let h='';
+ FIELDS.forEach(([k,name,u,ai,st,dec])=>{const ax=w.axes[ai],lo=ax[0],hi=ax[4];S[k]=+((lo+hi)/2).toFixed(2);if(k==='D')S[k]=4.89;
+  const unit=k==='P'?w.unit:u;
+  h+=`<div class="field"><div class="fh"><span>${name}</span><b><span id="v_${k}"></span> <span class="u">${unit}</span></b></div>
+  <input type="range" id="s_${k}" min="${lo}" max="${hi}" step="${st}" value="${S[k]}">
+  <div class="rng"><span>${fmt(lo,dec)}</span><span>${fmt(hi,dec)}</span></div>`;
+  if(k==='D')h+=`<div class="chips">${ax.map(v=>`<button class="chip" data-v="${v}">${v}″</button>`).join('')}</div>`;
+  h+='</div>'});
+ $('sliders').innerHTML=h;
+ FIELDS.forEach(([k,,,ai,,dec])=>{const el=$('s_'+k),upd=()=>{S[k]=+el.value;$('v_'+k).textContent=fmt(S[k],dec);if(k==='D')syncChips();$('res').classList.add('stale')};el.oninput=upd;upd()});
+ $('sliders').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{$('s_D').value=c.dataset.v;$('s_D').oninput()});
+ $('res').hidden=true;$('home').hidden=true;$('detail').hidden=false;window.scrollTo(0,0)}
+function syncChips(){document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',Math.abs(+c.dataset.v-S.D)<.005))}
+function count(el,to,dec=0,ms=700){const t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-p,3);el.textContent=fmt(to*e,dec);if(p<1)requestAnimationFrame(f)})(t0)}
+function calc(){const w=DATA[cur],r=simulate(w,S),box=$('res');box.hidden=false;box.classList.remove('stale');
+ if(!r.flow){['r1','r2','r2r'].forEach(k=>$(k).textContent='0');$('r1d').innerHTML='<span class="pill bad">No natural flow under these conditions</span>';$('r3').textContent='—';$('r3p').textContent='Increase reservoir pressure or reduce water cut.';$('chart').innerHTML='';return}
+ count($('r1'),r.sel);count($('r2'),r.bd,2);count($('r2r'),r.best);
+ const diff=r.best-r.sel,pct=r.best?diff/r.best*100:0,ok=diff<r.best*.01;
+ $('r1d').innerHTML=`at ${fmt(S.D,2)}″ tubing`;
+ $('r3').innerHTML=`<span class="${ok?'good':'bad'}">${ok?'':'+'}${fmt(Math.max(0,diff))}</span> <span class="u">STB/day</span>`;
+ $('r3p').innerHTML=ok?'<span class="pill good" style="border:1px solid">Selected diameter is optimal ✓</span>':`${fmt(pct,1)}% of the optimum is lost with the selected diameter`;
+ chart(r);if(innerWidth<900)setTimeout(()=>$('res').scrollIntoView({behavior:'smooth'}),80)}
+function chart(r){const W=340,H=190,m={l:44,r:10,t:12,b:30},mx=Math.max(...r.curve.map(p=>p[1]))*1.1||1;
+ const X=d=>m.l+(d-2.44)/(7-2.44)*(W-m.l-m.r),Y=v=>H-m.b-v/mx*(H-m.t-m.b);
+ let s=`<line x1="${m.l}" y1="${H-m.b}" x2="${W-m.r}" y2="${H-m.b}" stroke="var(--line)"/><line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${H-m.b}" stroke="var(--line)"/>`;
+ for(let i=0;i<=3;i++){const v=mx*i/3;s+=`<text x="${m.l-5}" y="${Y(v)+3}" text-anchor="end" font-size="9" fill="var(--mut)">${fmt(v)}</text>`}
+ [3,4,5,6,7].forEach(d=>s+=`<text x="${X(d)}" y="${H-m.b+13}" text-anchor="middle" font-size="9" fill="var(--mut)">${d}″</text>`);
+ const pts=r.curve.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
+ s+=`<polygon points="${X(2.44)},${H-m.b} ${pts} ${X(7)},${H-m.b}" fill="var(--acc)" opacity=".12"/><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+ s+=`<circle cx="${X(r.bd)}" cy="${Y(r.best)}" r="6" fill="var(--acc2)"/><text x="${X(r.bd)}" y="${Y(r.best)-10}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--acc2)">Optimal</text>`;
+ s+=`<circle cx="${X(S.D)}" cy="${Y(r.sel)}" r="5.5" fill="var(--warn)"/><text x="${X(S.D)}" y="${Y(r.sel)+16}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--warn)">Selected</text>`;
+ s+=`<text x="${W/2}" y="${H-1}" text-anchor="middle" font-size="9" fill="var(--mut)">Tubing diameter (in) → oil rate (STB/day)</text>`;
+ $('chart').innerHTML=s}
+
+/* ---- routing ---- */
+function route(){const m=location.hash.match(/^#well-(\d\d)$/);const i=m?ids.findIndex(x=>x.endsWith(m[1])):-1;
+ if(i>=0)openWell(i);else{$('detail').hidden=true;$('home').hidden=false}}
+$('back').onclick=()=>{location.hash=''};$('calc').onclick=calc;
+addEventListener('hashchange',route);drawNet();route();
+</script></body></html>
